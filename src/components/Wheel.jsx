@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import '../styles/wheel.css'
+import { playTick, playWin, unlockAudio } from "../utils/sound";
 import { polar, calculateRotations, calculateLuminanceHex, wrapText, calculateSectorFontSize } from "../utils";
 
 export default function WheelOfFortune({ sectors = [], size = 800, onSelect }) {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [rotation, setRotation] = useState(0);
+  const wheelRef = useRef(null);
+  const rafRef = useRef(null);
 
   const sizeUnits = 100;
   const cx = sizeUnits / 2;
@@ -18,7 +21,28 @@ export default function WheelOfFortune({ sectors = [], size = 800, onSelect }) {
   // Start drawing from top of the circle (-90 deg)
   let startAngle = -90;
 
+  // Poll the wheel's live (CSS-transitioned) rotation and tick whenever a sector boundary passes the knob
+  function startTicking() {
+    let lastIndex = null
+    const loop = () => {
+      const el = wheelRef.current
+      if (!el) return
+      const deg = parseFloat(getComputedStyle(el).rotate) || 0
+      const index = Math.floor(((360 - (deg % 360)) % 360) / sweep)
+      if (lastIndex !== null && index !== lastIndex) playTick()
+      lastIndex = index
+      rafRef.current = requestAnimationFrame(loop)
+    }
+    rafRef.current = requestAnimationFrame(loop)
+  }
+
+  function stopTicking() { cancelAnimationFrame(rafRef.current) }
+
+  useEffect(() => stopTicking, [])
+
   function onSpinClick(e) {
+    unlockAudio()
+    stopTicking()
 
     let [spinRotation, offset, theoreticalMax] = calculateRotations(3, 7, true)
     while( spinRotation === rotation) {
@@ -31,6 +55,7 @@ export default function WheelOfFortune({ sectors = [], size = 800, onSelect }) {
       return newRotation % (5 * theoreticalMax)
     })
 
+    startTicking()
   }
 
   function calculateTextRotation(midAngle, offset) {
@@ -105,10 +130,14 @@ export default function WheelOfFortune({ sectors = [], size = 800, onSelect }) {
   return (
     <>
       <div className="wheel" 
+        ref={wheelRef}
         style={{ 'rotate': `${rotation}deg`, '--wheel-size': `${size}px` }}
         onTransitionEnd={(e) => {
           
           if( e.propertyName !== "rotate") return
+
+          stopTicking()
+          playWin()
 
           const effectiveOffset = rotation % 360
           const selected = Math.floor(((360 - effectiveOffset) % 360) / sweep)

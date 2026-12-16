@@ -34,7 +34,7 @@ const Row = ({ sectors, obj, onLabelChange, onColorChange, onRowRemove, headerCo
 }
 
 
-export default function SettingsMenu({ sectors, setSectors, showMenu = false }) {
+export default function SettingsMenu({ sectors, setSectors, showMenu = false, soundEnabled = true, setSoundEnabled }) {
 
   //if (!showMenu) { return <></> }
 
@@ -128,6 +128,17 @@ export default function SettingsMenu({ sectors, setSectors, showMenu = false }) 
     <div id='settings-menu-container' className={showMenu ? '' : 'hidden'}>
 
       
+      <h3>Äänet</h3>
+      <div id='sound-settings-container' style={{marginBottom: '20px'}}>
+        <input
+          id='sound-toggle'
+          type='checkbox'
+          className='settings-input checkbox'
+          checked={soundEnabled}
+          onChange={(e) => setSoundEnabled(e.target.checked)} />
+        <label htmlFor='sound-toggle' className="settings-label">Äänet päällä</label>
+      </div>
+
       <h3>Sektorit ({sectors.length}/{MAX_SECTORS})</h3>
 
       <div id='settings-menu-row-container' className="row-container">
