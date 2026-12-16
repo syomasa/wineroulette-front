@@ -1,18 +1,26 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './styles/App.css'
 import WheelOfFortune from './components/Wheel'
 import SettingsMenu from './components/SettingsMenu';
 import { generateUniqueID } from './utils';
 import { DEFAULT_WHEEL_BACKGROUND } from './utils/const';
+import { setMuted } from './utils/sound';
 
 function App() {
 
   const [showSettings, setShowSettings] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try { return localStorage.getItem('soundEnabled') !== 'false' } catch { return true }
+  })
   const [sectors, setSectors] = useState([
     {id: generateUniqueID(), label: '', color: DEFAULT_WHEEL_BACKGROUND},
     {id: generateUniqueID(), label: '', color: DEFAULT_WHEEL_BACKGROUND},
   ])
 
+  useEffect(() => {
+    setMuted(!soundEnabled)
+    try { localStorage.setItem('soundEnabled', String(soundEnabled)) } catch { /* ignore */ }
+  }, [soundEnabled])
 
   return (
     <>
@@ -39,7 +47,12 @@ function App() {
             />
           </div>
         </div>
-        <SettingsMenu sectors={sectors} setSectors={setSectors} showMenu={showSettings} />
+        <SettingsMenu
+          sectors={sectors}
+          setSectors={setSectors}
+          showMenu={showSettings}
+          soundEnabled={soundEnabled}
+          setSoundEnabled={setSoundEnabled} />
       </div>
     </>
   );
